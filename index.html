@@ -1,10 +1,210 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>My Roblox Portfolio</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ALPHANUMERIC | Roblox Builder Portfolio</title>
+  <meta name="description" content="ALPHANUMERIC is a Roblox Studio builder creating detailed, atmospheric worlds. Browse selected builds and get in touch for commissions.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>Hello, I'm a Roblox builder</h1>
+
+  <header class="site-header">
+    <a class="brand" href="#top">ALPHANUMERIC</a>
+    <nav aria-label="Main">
+      <a href="#builds">Builds</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <h1>I build worlds in Roblox Studio.</h1>
+      <p class="lead">Stylized islands, villages and interiors with custom lighting and atmosphere. Open any build below to see it from every angle.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#builds">View builds</a>
+        <a class="btn" href="#contact">Commission a build</a>
+      </div>
+    </section>
+
+    <section class="builds" id="builds" aria-labelledby="builds-title">
+      <div class="section-head">
+        <h2 id="builds-title">Selected builds</h2>
+        <p>Click a build to open its gallery.</p>
+      </div>
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <section class="contact" id="contact" aria-labelledby="contact-title">
+      <h2 id="contact-title">Want something built?</h2>
+      <p>Send me a message with what you have in mind: the theme, the size, and the mood you want. I'll reply with whether I can take it on.</p>
+      <div class="contact-row">
+        <button class="btn btn-primary" id="copy-discord" type="button">Copy Discord: alphanumeric790</button>
+        <a class="btn" href="https://x.com/baig_shaya9431" target="_blank" rel="noopener">Message me on X</a>
+      </div>
+      <p class="copy-status" id="copy-status" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>&copy; <span id="year"></span> ALPHANUMERIC</span>
+    <span>Built in Roblox Studio</span>
+  </footer>
+
+  <!-- Gallery modal -->
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-panel">
+      <div class="modal-top">
+        <h3 id="modal-title"></h3>
+        <button class="icon-btn" id="close" type="button" aria-label="Close gallery">&times;</button>
+      </div>
+      <div class="stage">
+        <button class="nav-btn prev" id="prev" type="button" aria-label="Previous image">&#8249;</button>
+        <div class="stage-img" id="stage-img"></div>
+        <button class="nav-btn next" id="next" type="button" aria-label="Next image">&#8250;</button>
+      </div>
+      <div class="modal-bottom">
+        <span class="counter" id="counter"></span>
+        <div class="thumbs" id="thumbs"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================
+       EDIT YOUR BUILDS HERE
+       - title: the name shown on the card
+       - images: list of image paths. The FIRST image is the card cover.
+       Put each build's pictures in its own folder inside "images",
+       for example: images/build-1/1.jpg, images/build-1/2.jpg ...
+       To add a build, copy one { ... } block and add a comma after it.
+       ========================================================== */
+    const BUILDS = [
+      { title: "Build Title 1", images: ["images/build-1/1.jpg", "images/build-1/2.jpg", "images/build-1/3.jpg"] },
+      { title: "Build Title 2", images: ["images/build-2/1.jpg", "images/build-2/2.jpg", "images/build-2/3.jpg"] },
+      { title: "Build Title 3", images: ["images/build-3/1.jpg", "images/build-3/2.jpg", "images/build-3/3.jpg"] },
+      { title: "Build Title 4", images: ["images/build-4/1.jpg", "images/build-4/2.jpg", "images/build-4/3.jpg"] },
+      { title: "Build Title 5", images: ["images/build-5/1.jpg", "images/build-5/2.jpg", "images/build-5/3.jpg"] },
+      { title: "Build Title 6", images: ["images/build-6/1.jpg", "images/build-6/2.jpg", "images/build-6/3.jpg"] }
+    ];
+
+    /* ---------- helpers ---------- */
+    function makeImage(src, alt, eager) {
+      const wrap = document.createElement("div");
+      wrap.className = "img-wrap";
+      const img = new Image();
+      img.alt = alt;
+      if (!eager) img.loading = "lazy";
+      img.onerror = function () {
+        img.remove();
+        wrap.classList.add("missing");
+        wrap.textContent = "Add image: " + src;
+      };
+      img.src = src;
+      wrap.appendChild(img);
+      return wrap;
+    }
+
+    /* ---------- cards ---------- */
+    const grid = document.getElementById("grid");
+    BUILDS.forEach(function (b, i) {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "card";
+      card.setAttribute("aria-label", "Open gallery: " + b.title);
+      card.appendChild(makeImage(b.images[0], b.title + " cover", i < 3));
+      const meta = document.createElement("div");
+      meta.className = "card-meta";
+      meta.innerHTML = "<span class='card-title'></span><span class='card-count'></span>";
+      meta.querySelector(".card-title").textContent = b.title;
+      meta.querySelector(".card-count").textContent = b.images.length + (b.images.length === 1 ? " image" : " images");
+      card.appendChild(meta);
+      card.addEventListener("click", function () { openBuild(i, card); });
+      grid.appendChild(card);
+    });
+
+    /* ---------- modal gallery ---------- */
+    const modal = document.getElementById("modal");
+    const stage = document.getElementById("stage-img");
+    const thumbs = document.getElementById("thumbs");
+    const counter = document.getElementById("counter");
+    const titleEl = document.getElementById("modal-title");
+    let current = null, index = 0, opener = null;
+
+    function openBuild(i, trigger) {
+      current = BUILDS[i];
+      opener = trigger;
+      titleEl.textContent = current.title;
+      thumbs.innerHTML = "";
+      current.images.forEach(function (src, n) {
+        const t = document.createElement("button");
+        t.type = "button";
+        t.className = "thumb";
+        t.setAttribute("aria-label", "Show image " + (n + 1));
+        t.appendChild(makeImage(src, "", false));
+        t.addEventListener("click", function () { show(n); });
+        thumbs.appendChild(t);
+      });
+      modal.hidden = false;
+      document.body.classList.add("no-scroll");
+      show(0);
+      document.getElementById("close").focus();
+    }
+
+    function show(n) {
+      const total = current.images.length;
+      index = (n + total) % total;
+      stage.innerHTML = "";
+      stage.appendChild(makeImage(current.images[index], current.title + " image " + (index + 1), true));
+      counter.textContent = (index + 1) + " / " + total;
+      Array.prototype.forEach.call(thumbs.children, function (t, k) {
+        t.classList.toggle("active", k === index);
+        if (k === index) t.setAttribute("aria-current", "true"); else t.removeAttribute("aria-current");
+      });
+      const single = total < 2;
+      document.getElementById("prev").hidden = single;
+      document.getElementById("next").hidden = single;
+    }
+
+    function closeModal() {
+      modal.hidden = true;
+      document.body.classList.remove("no-scroll");
+      if (opener) opener.focus();
+    }
+
+    document.getElementById("close").addEventListener("click", closeModal);
+    modal.querySelector("[data-close]").addEventListener("click", closeModal);
+    document.getElementById("prev").addEventListener("click", function () { show(index - 1); });
+    document.getElementById("next").addEventListener("click", function () { show(index + 1); });
+
+    document.addEventListener("keydown", function (e) {
+      if (modal.hidden) return;
+      if (e.key === "Escape") closeModal();
+      else if (e.key === "ArrowLeft") show(index - 1);
+      else if (e.key === "ArrowRight") show(index + 1);
+      else if (e.key === "Tab") {
+        const f = modal.querySelectorAll("button:not([hidden])");
+        const first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    });
+
+    /* ---------- contact ---------- */
+    document.getElementById("copy-discord").addEventListener("click", function () {
+      const status = document.getElementById("copy-status");
+      const name = "alphanumeric790";
+      function done(ok) { status.textContent = ok ? "Copied " + name + " to your clipboard." : "Discord username: " + name; }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(name).then(function () { done(true); }, function () { done(false); });
+      } else { done(false); }
+    });
+
+    document.getElementById("year").textContent = new Date().getFullYear();
+  </script>
 </body>
 </html>
