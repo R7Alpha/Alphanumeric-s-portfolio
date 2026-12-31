@@ -8,6 +8,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    document.documentElement.classList.add("js");
+    /* safety net: if the page script fails, show everything after 3 seconds */
+    setTimeout(function () {
+      if (!window.__revealReady) document.querySelectorAll(".reveal").forEach(function (e) { e.classList.add("in"); });
+    }, 3000);
+  </script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -30,14 +37,14 @@
 
   <main id="top">
     <section class="hero">
-      <h1>Hi, I'm <span class="accent">ALPHANUMERIC</span>, someone who loves building on Roblox.</h1>
-      <p class="lead">Stylized islands, villages and interiors with custom lighting and atmosphere. Open any build below to see it from every angle.</p>
-      <div class="hero-actions">
+      <h1 class="reveal" style="--d:60ms">Hi, I'm <span class="accent">ALPHANUMERIC</span>, someone who loves building on Roblox.</h1>
+      <p class="lead reveal" style="--d:170ms">Stylized islands, villages and interiors with custom lighting and atmosphere. Open any build below to see it from every angle.</p>
+      <div class="hero-actions reveal" style="--d:280ms">
         <a class="btn btn-primary" href="#builds">View builds</a>
         <a class="btn" href="#contact">Commission a build</a>
       </div>
 
-      <div class="platforms">
+      <div class="platforms reveal" style="--d:390ms">
         <span class="platforms-label">Platforms I work on</span>
         <ul class="platform-list">
           <!-- If you upload a logo to images/logos/ with the name in data-logo, it replaces the drawn icon automatically -->
@@ -63,7 +70,7 @@
     </section>
 
     <section class="builds" id="builds" aria-labelledby="builds-title">
-      <div class="section-head">
+      <div class="section-head reveal">
         <h2 id="builds-title">Selected builds</h2>
         <p>Click a build to open its gallery.</p>
       </div>
@@ -71,9 +78,9 @@
     </section>
 
     <section class="contact" id="contact" aria-labelledby="contact-title">
-      <h2 id="contact-title">Want something built?</h2>
-      <p>Send me a message with what you have in mind: the theme, the size, and the mood you want. I'll reply with whether I can take it on.</p>
-      <div class="contact-row">
+      <h2 id="contact-title" class="reveal">Want something built?</h2>
+      <p class="reveal" style="--d:100ms">Send me a message with what you have in mind: the theme, the size, and the mood you want. I'll reply with whether I can take it on.</p>
+      <div class="contact-row reveal" style="--d:200ms">
         <button class="btn btn-primary" id="copy-discord" type="button">Copy Discord: alphanumeric790</button>
         <a class="btn" href="https://x.com/baig_shaya9431" target="_blank" rel="noopener">Message me on X</a>
       </div>
@@ -81,7 +88,7 @@
     </section>
   </main>
 
-  <footer class="site-footer">
+  <footer class="site-footer reveal">
     <span>&copy; <span id="year"></span> ALPHANUMERIC</span>
     <span>Built in Roblox Studio</span>
   </footer>
@@ -157,7 +164,8 @@
     BUILDS.forEach(function (b, i) {
       const card = document.createElement("button");
       card.type = "button";
-      card.className = "card";
+      card.className = "card reveal";
+      card.style.setProperty("--d", ((i % 3) * 110) + "ms");
       card.setAttribute("aria-label", "Open gallery: " + b.title);
       const inner = document.createElement("div");
       inner.className = "card-inner";
@@ -251,6 +259,22 @@
     });
 
     document.getElementById("year").textContent = new Date().getFullYear();
+
+    /* ---------- rise-in reveal ---------- */
+    (function () {
+      window.__revealReady = true;
+      const items = document.querySelectorAll(".reveal");
+      if (!("IntersectionObserver" in window)) {
+        items.forEach(function (el) { el.classList.add("in"); });
+        return;
+      }
+      const io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+        });
+      }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+      items.forEach(function (el) { io.observe(el); });
+    })();
 
     /* ==========================================================
        SOUND EFFECTS (made with the browser's Web Audio, no files needed)
