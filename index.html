@@ -37,14 +37,14 @@
 
   <main id="top">
     <section class="hero">
-      <h1 class="reveal" style="--d:60ms">Hi, I'm <span class="accent">ALPHANUMERIC</span>, someone who loves building on Roblox.</h1>
-      <p class="lead reveal" style="--d:170ms">Stylized islands, villages and interiors with custom lighting and atmosphere. Open any build below to see it from every angle.</p>
-      <div class="hero-actions reveal" style="--d:280ms">
+      <h1 class="reveal" style="--d:100ms">Hi, I'm <span class="accent">ALPHANUMERIC</span>, someone who loves building on Roblox.</h1>
+      <p class="lead reveal" style="--d:260ms">Stylized islands, villages and interiors with custom lighting and atmosphere. Open any build below to see it from every angle.</p>
+      <div class="hero-actions reveal" style="--d:420ms">
         <a class="btn btn-primary" href="#builds">View builds</a>
         <a class="btn" href="#contact">Commission a build</a>
       </div>
 
-      <div class="platforms reveal" style="--d:390ms">
+      <div class="platforms reveal" style="--d:580ms">
         <span class="platforms-label">Platforms I work on</span>
         <ul class="platform-list">
           <!-- If you upload a logo to images/logos/ with the name in data-logo, it replaces the drawn icon automatically -->
@@ -79,8 +79,8 @@
 
     <section class="contact" id="contact" aria-labelledby="contact-title">
       <h2 id="contact-title" class="reveal">Want something built?</h2>
-      <p class="reveal" style="--d:100ms">Send me a message with what you have in mind: the theme, the size, and the mood you want. I'll reply with whether I can take it on.</p>
-      <div class="contact-row reveal" style="--d:200ms">
+      <p class="reveal" style="--d:160ms">Send me a message with what you have in mind: the theme, the size, and the mood you want. I'll reply with whether I can take it on.</p>
+      <div class="contact-row reveal" style="--d:300ms">
         <button class="btn btn-primary" id="copy-discord" type="button">Copy Discord: alphanumeric790</button>
         <a class="btn" href="https://x.com/baig_shaya9431" target="_blank" rel="noopener">Message me on X</a>
       </div>
@@ -165,7 +165,7 @@
       const card = document.createElement("button");
       card.type = "button";
       card.className = "card reveal";
-      card.style.setProperty("--d", ((i % 3) * 110) + "ms");
+      card.style.setProperty("--d", ((i % 3) * 170) + "ms");
       card.setAttribute("aria-label", "Open gallery: " + b.title);
       const inner = document.createElement("div");
       inner.className = "card-inner";
@@ -295,17 +295,17 @@
       master = audio.createGain();
       master.gain.value = 0.85;
       master.connect(audio.destination);
-      // soft reverb tail
-      const len = Math.floor(audio.sampleRate * 1.5);
+      // tiny room so the clicks don't sound dry
+      const len = Math.floor(audio.sampleRate * 0.2);
       const ir = audio.createBuffer(2, len, audio.sampleRate);
       for (let ch = 0; ch < 2; ch++) {
         const d = ir.getChannelData(ch);
-        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4);
       }
       const verb = audio.createConvolver();
       verb.buffer = ir;
       const wet = audio.createGain();
-      wet.gain.value = 0.5;
+      wet.gain.value = 0.12;
       master.connect(verb);
       verb.connect(wet);
       wet.connect(audio.destination);
@@ -322,53 +322,54 @@
       return c.resume().then(function () { return c.state === "running"; }, function () { return false; });
     }
 
-    function blip(o) {
+    function blip(o, delay) {
       const c = audio;
       if (!sfxOn || !c || c.state !== "running") return;
-      const t = c.currentTime;
-      const f = o.notes[Math.floor(Math.random() * o.notes.length)];
+      const t = c.currentTime + (delay || 0);
+      const v = o.vol * (0.9 + Math.random() * 0.2);   // tiny random variation so it never feels robotic
+      const k = 1 + (Math.random() - 0.5) * 0.12;
 
-      // warm low-pass: nothing sharp can get through
+      // the "click": a very short burst of filtered noise (the plastic tap)
+      const n = c.createBufferSource();
+      n.buffer = noiseBuf;
+      const bp = c.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = o.bp * k;
+      bp.Q.value = 0.8;
       const lp = c.createBiquadFilter();
       lp.type = "lowpass";
-      lp.frequency.value = o.lp;
-      lp.Q.value = 0.3;
+      lp.frequency.value = o.lp;               // keeps it soft, no hiss
+      const ng = c.createGain();
+      ng.gain.setValueAtTime(0.0001, t);
+      ng.gain.linearRampToValueAtTime(v * o.noise, t + 0.001);
+      ng.gain.exponentialRampToValueAtTime(0.0001, t + o.nd);
+      n.connect(bp); bp.connect(lp); lp.connect(ng); ng.connect(master);
+      n.start(t);
+      n.stop(t + o.nd + 0.01);
 
-      // slow, rounded fade in and a long gentle fade out
-      const g = c.createGain();
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(o.vol, t + o.attack);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur);
-      lp.connect(g);
-      g.connect(master);
-
-      // pure tone that glides softly into the note
-      const a = c.createOscillator();
-      a.type = "sine";
-      a.frequency.setValueAtTime(f * o.from, t);
-      a.frequency.exponentialRampToValueAtTime(f, t + 0.08);
-      a.connect(lp);
-      a.start(t);
-      a.stop(t + o.dur + 0.05);
-
-      // very faint octave, just enough warmth
-      const b = c.createOscillator();
-      b.type = "sine";
-      b.frequency.setValueAtTime(f * 2, t);
-      const bg = c.createGain();
-      bg.gain.value = 0.07;
-      b.connect(bg);
-      bg.connect(lp);
-      b.start(t);
-      b.stop(t + o.dur + 0.05);
+      // the "thock": a low thump that quickly drops in pitch (the keyboard body)
+      const osc = c.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(o.f * k * o.from, t);
+      osc.frequency.exponentialRampToValueAtTime(o.f * k, t + 0.03);
+      const og = c.createGain();
+      og.gain.setValueAtTime(0.0001, t);
+      og.gain.linearRampToValueAtTime(v, t + 0.002);
+      og.gain.exponentialRampToValueAtTime(0.0001, t + o.bd);
+      osc.connect(og); og.connect(master);
+      osc.start(t);
+      osc.stop(t + o.bd + 0.02);
     }
 
-    // Calm, low pentatonic notes with a soft reverb tail.
-    // Quieter or louder: change the "vol" numbers. Deeper or higher: change "notes".
+    // Mechanical-keyboard style sounds:
+    //   hover   = a light, quiet tick
+    //   click   = a fuller "thock" when pressed, plus a soft release tick right after
+    // Quieter or louder: change the "vol" numbers. Deeper thock: lower the "f" numbers.
     const SFX = {
-      hoverCard:   { notes: [261.63, 293.66, 329.63, 392], from: 0.97, attack: 0.03, dur: 0.45, vol: 0.045, lp: 1300 },
-      hoverButton: { notes: [329.63, 392, 440, 493.88],    from: 0.97, attack: 0.025, dur: 0.35, vol: 0.032, lp: 1500 },
-      click:       { notes: [196, 220, 246.94],            from: 1.2,  attack: 0.012, dur: 0.22, vol: 0.075, lp: 900 }
+      hoverCard:   { bp: 2200, lp: 3800, noise: 0.35, nd: 0.020, f: 200, from: 1.5, bd: 0.065, vol: 0.08 },
+      hoverButton: { bp: 2800, lp: 4200, noise: 0.35, nd: 0.016, f: 260, from: 1.5, bd: 0.050, vol: 0.06 },
+      click:       { bp: 1600, lp: 3200, noise: 0.55, nd: 0.032, f: 150, from: 1.7, bd: 0.120, vol: 0.17 },
+      release:     { bp: 2400, lp: 3600, noise: 0.40, nd: 0.020, f: 210, from: 1.4, bd: 0.060, vol: 0.06 }
     };
 
     document.addEventListener("pointerover", function (e) {
@@ -376,14 +377,14 @@
       const el = e.target.closest(SFX_TARGETS);
       if (!el || el.contains(e.relatedTarget)) return;
       const now = performance.now();
-      if (now - lastSfx < 140) return;
+      if (now - lastSfx < 100) return;
       lastSfx = now;
       blip(el.classList.contains("card") ? SFX.hoverCard : SFX.hoverButton);
     });
 
     document.addEventListener("pointerdown", function (e) {
       const el = e.target.closest(SFX_TARGETS);
-      unlockAudio().then(function (ok) { if (ok && el) blip(SFX.click); });
+      unlockAudio().then(function (ok) { if (ok && el) { blip(SFX.click); blip(SFX.release, 0.08); } });
     }, { passive: true });
 
     document.addEventListener("keydown", function () { unlockAudio(); });
