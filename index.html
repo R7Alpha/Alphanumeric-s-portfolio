@@ -283,8 +283,9 @@
        so the very first hover on a fresh page load is silent.
        ========================================================== */
     const SFX_TARGETS = "a[href], button";
-    let audio = null, master = null, noiseBuf = null, lastSfx = 0;
+    let audio = null, master = null, noiseBuf = null, lastSfx = 0, lastClickAt = 0;
     let sfxOn = true;
+    let soundHint = null;
     let audioReady = false;   // becomes true after the visitor's first click or key press
     try { sfxOn = localStorage.getItem("sfx") !== "off"; } catch (e) {}
 
@@ -378,14 +379,15 @@
       const el = e.target.closest(SFX_TARGETS);
       if (!el || el.contains(e.relatedTarget)) return;
       const now = performance.now();
-      if (now - lastSfx < 100) return;
+      if (now - lastSfx < 100 || now - lastClickAt < 450) return;   // no hover tick right after a click (the gallery opening under the cursor was causing extra sounds)
       lastSfx = now;
       blip(el.classList.contains("card") ? SFX.hoverCard : SFX.hoverButton);
     });
 
     document.addEventListener("pointerdown", function (e) {
       const el = e.target.closest(SFX_TARGETS);
-      unlockAudio().then(function (ok) { if (ok && el) { blip(SFX.click); blip(SFX.release, 0.08); } });
+      if (el) lastClickAt = performance.now();
+      unlockAudio().then(function (ok) { if (ok && el) blip(SFX.click); });
     }, { passive: true });
 
     // Browsers only allow sound after a click, tap or key press on the page.
@@ -403,8 +405,26 @@
     function renderSound() {
       soundBtn.setAttribute("aria-pressed", String(sfxOn));
       soundLabel.textContent = !sfxOn ? "Sound off" : (audioReady ? "Sound on" : "Click for sound");
+      if (audioReady && soundHint) {
+        const h = soundHint;
+        soundHint = null;
+        h.style.opacity = "0";
+        setTimeout(function () { h.remove(); }, 700);
+      }
     }
     renderSound();
+
+    // small one-time hint, because browsers keep sound off until the first click or key press
+    if (sfxOn) {
+      soundHint = document.createElement("div");
+      soundHint.textContent = "Click anywhere to turn on sound";
+      soundHint.setAttribute("role", "status");
+      soundHint.style.cssText = "position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:40;padding:10px 18px;border:1px solid #1e2b4d;border-radius:999px;background:rgba(14,22,41,.96);color:#c3cde2;font:600 .85rem Manrope,system-ui,sans-serif;opacity:0;transition:opacity .6s ease;pointer-events:none";
+      document.body.appendChild(soundHint);
+      setTimeout(function () { if (soundHint) soundHint.style.opacity = "1"; }, 1500);
+      setTimeout(function () { if (soundHint) soundHint.style.opacity = "0"; }, 9000);
+    }
+
     soundBtn.addEventListener("click", function () {
       sfxOn = !sfxOn;
       try { localStorage.setItem("sfx", sfxOn ? "on" : "off"); } catch (e) {}
