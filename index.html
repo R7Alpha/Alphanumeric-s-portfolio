@@ -288,37 +288,49 @@
       const c = audio;
       if (!sfxOn || !c || c.state !== "running") return;
       const t = c.currentTime;
-      const detune = 1 + (Math.random() - 0.5) * 0.08;
+      const f = o.notes[Math.floor(Math.random() * o.notes.length)];
 
-      // crisp click transient
-      const n = c.createBufferSource();
-      n.buffer = noiseBuf;
-      const hp = c.createBiquadFilter();
-      hp.type = "highpass";
-      hp.frequency.value = o.hp;
-      const ng = c.createGain();
-      ng.gain.setValueAtTime(o.vol * 0.9, t);
-      ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.016);
-      n.connect(hp); hp.connect(ng); ng.connect(master);
-      n.start(t); n.stop(t + 0.03);
+      // everything passes through a gentle low-pass, so there is nothing sharp or hissy
+      const lp = c.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = o.lp;
+      lp.Q.value = 0.4;
 
-      // tonal body with a quick pitch drop
-      const osc = c.createOscillator();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(o.freq * detune, t);
-      osc.frequency.exponentialRampToValueAtTime(o.freq * detune * o.drop, t + o.dur);
-      const og = c.createGain();
-      og.gain.setValueAtTime(0.0001, t);
-      og.gain.exponentialRampToValueAtTime(o.vol, t + 0.004);
-      og.gain.exponentialRampToValueAtTime(0.0001, t + o.dur);
-      osc.connect(og); og.connect(master);
-      osc.start(t); osc.stop(t + o.dur + 0.02);
+      // soft attack and a smooth fade-out
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(o.vol, t + o.attack);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur);
+      lp.connect(g);
+      g.connect(master);
+
+      // main tone, settling into the note
+      const a = c.createOscillator();
+      a.type = "sine";
+      a.frequency.setValueAtTime(f * o.from, t);
+      a.frequency.exponentialRampToValueAtTime(f, t + 0.045);
+      a.connect(lp);
+      a.start(t);
+      a.stop(t + o.dur + 0.05);
+
+      // a faint octave above adds a warm, bell-like color
+      const b = c.createOscillator();
+      b.type = "sine";
+      b.frequency.setValueAtTime(f * 2, t);
+      const bg = c.createGain();
+      bg.gain.value = 0.16;
+      b.connect(bg);
+      bg.connect(lp);
+      b.start(t);
+      b.stop(t + o.dur + 0.05);
     }
 
+    // Notes come from a calm pentatonic scale, so any mix of them sounds pleasant.
+    // To make things quieter or louder, change the "vol" numbers.
     const SFX = {
-      hoverCard:   { freq: 1050, drop: 0.55, dur: 0.075, vol: 0.10, hp: 3000 },
-      hoverButton: { freq: 1700, drop: 0.65, dur: 0.055, vol: 0.075, hp: 4000 },
-      click:       { freq: 560,  drop: 0.5,  dur: 0.11,  vol: 0.17, hp: 1800 }
+      hoverCard:   { notes: [392, 440, 523.25, 587.33], from: 0.95, attack: 0.012, dur: 0.17, vol: 0.05,  lp: 2200 },
+      hoverButton: { notes: [523.25, 587.33, 659.25, 783.99], from: 0.95, attack: 0.010, dur: 0.13, vol: 0.035, lp: 2600 },
+      click:       { notes: [220, 246.94, 261.63], from: 1.35, attack: 0.006, dur: 0.13, vol: 0.09, lp: 1400 }
     };
 
     document.addEventListener("pointerover", function (e) {
@@ -326,7 +338,7 @@
       const el = e.target.closest(SFX_TARGETS);
       if (!el || el.contains(e.relatedTarget)) return;
       const now = performance.now();
-      if (now - lastSfx < 70) return;
+      if (now - lastSfx < 110) return;
       lastSfx = now;
       blip(el.classList.contains("card") ? SFX.hoverCard : SFX.hoverButton);
     });
