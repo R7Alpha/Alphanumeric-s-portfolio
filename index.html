@@ -285,6 +285,7 @@
     const SFX_TARGETS = "a[href], button";
     let audio = null, master = null, noiseBuf = null, lastSfx = 0;
     let sfxOn = true;
+    let audioReady = false;   // becomes true after the visitor's first click or key press
     try { sfxOn = localStorage.getItem("sfx") !== "off"; } catch (e) {}
 
     function getAudio() {
@@ -387,13 +388,21 @@
       unlockAudio().then(function (ok) { if (ok && el) { blip(SFX.click); blip(SFX.release, 0.08); } });
     }, { passive: true });
 
-    document.addEventListener("keydown", function () { unlockAudio(); });
+    // Browsers only allow sound after a click, tap or key press on the page.
+    // Any of these anywhere on the page turns the sound on and updates the button label.
+    ["pointerdown", "keydown", "touchend", "click"].forEach(function (ev) {
+      document.addEventListener(ev, function () {
+        unlockAudio().then(function (ok) {
+          if (ok && !audioReady) { audioReady = true; renderSound(); }
+        });
+      }, { passive: true });
+    });
 
     const soundBtn = document.getElementById("sound-toggle");
     const soundLabel = document.getElementById("sound-label");
     function renderSound() {
       soundBtn.setAttribute("aria-pressed", String(sfxOn));
-      soundLabel.textContent = sfxOn ? "Sound on" : "Sound off";
+      soundLabel.textContent = !sfxOn ? "Sound off" : (audioReady ? "Sound on" : "Click for sound");
     }
     renderSound();
     soundBtn.addEventListener("click", function () {
