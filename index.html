@@ -10,6 +10,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
   <script>
     document.documentElement.classList.add("js");
+    /* always open at the top: ignore remembered scroll position and #section in the address */
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
     /* safety net: if the page script fails, show everything after 3 seconds */
     setTimeout(function () {
       if (!window.__revealReady) document.querySelectorAll(".reveal").forEach(function (e) { e.classList.add("in"); });
@@ -259,6 +262,17 @@
     });
 
     document.getElementById("year").textContent = new Date().getFullYear();
+
+    /* ---------- start at the top ---------- */
+    (function () {
+      var touched = false;
+      ["wheel", "touchstart", "keydown", "pointerdown"].forEach(function (ev) {
+        window.addEventListener(ev, function () { touched = true; }, { once: true, passive: true });
+      });
+      function toTop() { if (!touched) window.scrollTo({ top: 0, left: 0, behavior: "instant" }); }
+      toTop();
+      window.addEventListener("load", toTop);
+    })();
 
     /* ---------- rise-in reveal ---------- */
     (function () {
